@@ -13,29 +13,39 @@ async function api(path, opts = {}) {
   return data;
 }
 
-// Show the real short code everywhere.
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+async function copy(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`${label} copied`);
+  } catch {
+    toast("Couldn't copy. Select the text and copy it instead");
+  }
+}
+
+// Real short code everywhere.
 api("/api/info").then(({ service_code }) => {
   if (!service_code) return;
   document.querySelectorAll("[data-code]").forEach((el) => (el.textContent = service_code));
   document.querySelectorAll("[data-direct]").forEach((el) => (el.textContent = service_code.replace("#", "*N#")));
 });
 
-// ---------- register ----------
-$("reg-form").onsubmit = async (e) => {
-  e.preventDefault();
-  $("reg-error").textContent = "";
-  try {
-    const a = await api("/api/apps", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-    $("reg-id").textContent = a.id;
-    $("reg-secret").textContent = a.secret;
-    $("reg-done").hidden = false;
-    e.target.hidden = true;
-    $("sim-app").value = a.id;
-  } catch (err) {
-    $("reg-error").textContent = err.message;
-  }
-};
-$("reg-copy").onclick = () => navigator.clipboard.writeText($("reg-secret").textContent);
+// ---------- agent prompt ----------
+let prompt = "";
+fetch("/agent.md").then((r) => r.text()).then((t) => {
+  prompt = t;
+  $("prompt-text").textContent = t;
+});
+document.querySelectorAll("[data-copy-prompt]").forEach((b) => {
+  b.onclick = () => (prompt ? copy(prompt, "Agent prompt") : toast("Still loading, try again"));
+});
 
 // ---------- simulator ----------
 let session = null;
@@ -57,7 +67,7 @@ function show(text, ended) {
   $("screen").classList.toggle("ended", ended);
   $("sim-input").disabled = $("send").disabled = ended;
   $("sim-input").value = "";
-  if (!ended) $("sim-input").focus();
+  if (!ended) $("sim-input").focus({ preventScroll: true });
 }
 
 $("dial").onclick = () => { session = crypto.randomUUID(); sim("", true); };
@@ -65,7 +75,25 @@ $("send").onclick = () => sim($("sim-input").value, false);
 $("sim-input").onkeydown = (e) => { if (e.key === "Enter" && !$("send").disabled) $("send").click(); };
 $("hang").onclick = () => { session = null; show("Session ended.", true); };
 
-// ---------- my app ----------
+// ---------- register ----------
+$("reg-form").onsubmit = async (e) => {
+  e.preventDefault();
+  $("reg-error").textContent = "";
+  try {
+    const a = await api("/api/apps", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    $("reg-id").textContent = a.id;
+    $("reg-secret").textContent = a.secret;
+    $("reg-done").hidden = false;
+    e.target.hidden = true;
+    $("sim-app").value = a.id;
+    document.querySelector(".sim-opts").open = true;
+  } catch (err) {
+    $("reg-error").textContent = err.message;
+  }
+};
+$("reg-copy").onclick = () => copy($("reg-secret").textContent, "Secret");
+
+// ---------- manage ----------
 let mine = null;
 
 $("load-form").onsubmit = async (e) => {
@@ -73,9 +101,8 @@ $("load-form").onsubmit = async (e) => {
   $("load-error").textContent = "";
   const f = Object.fromEntries(new FormData(e.target));
   try {
-    const a = await api(`/api/apps/${encodeURIComponent(f.id)}`, { headers: { "X-App-Secret": f.secret } });
+    fill(await api(`/api/apps/${encodeURIComponent(f.id)}`, { headers: { "X-App-Secret": f.secret } }));
     mine = f;
-    fill(a);
   } catch (err) {
     $("load-error").textContent = err.message;
   }
@@ -87,34 +114,23 @@ function fill(a) {
   ed.name.value = a.name;
   ed.url.value = a.url;
   ed.format.value = a.format;
-  $("edit-status").textContent = a.status === "live" ? `live, menu option ${a.option}` : a.status;
+  $("edit-status").textContent = a.status === "live" ? `live · option ${a.option}` : a.status;
 }
 
 $("edit-form").onsubmit = async (e) => {
   e.preventDefault();
-  $("edit-error").textContent = "";
+  const msg = $("edit-error");
+  msg.textContent = "";
+  msg.classList.remove("ok");
   try {
-    const a = await api(`/api/apps/${encodeURIComponent(mine.id)}`, {
+    fill(await api(`/api/apps/${encodeURIComponent(mine.id)}`, {
       method: "PATCH",
       headers: { "X-App-Secret": mine.secret },
       body: JSON.stringify(Object.fromEntries(new FormData(e.target))),
-    });
-    fill(a);
-    $("edit-error").textContent = "Saved.";
+    }));
+    msg.textContent = "Saved.";
+    msg.classList.add("ok");
   } catch (err) {
-    $("edit-error").textContent = err.message;
+    msg.textContent = err.message;
   }
 };
-
-// ---------- tabs (#docs, #register, #simulator, #mine) ----------
-function route() {
-  const id = ["docs", "register", "simulator", "mine"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "docs";
-  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === id));
-  document.querySelectorAll("nav a").forEach((a) => {
-    const on = a.getAttribute("href") === `#${id}`;
-    a.classList.toggle("active", on);
-    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  });
-}
-addEventListener("hashchange", route);
-route();

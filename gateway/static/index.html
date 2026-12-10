@@ -3,196 +3,203 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shared USSD gateway</title>
+<title>*920*260# · Shared USSD</title>
+<meta name="description" content="One USSD code for every class project. Plug your app in, test it in the browser, go live.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1>Shared USSD gateway</h1>
-    <p class="lead">One short code, many class projects. Dial <strong class="code" data-code>*920*260#</strong>, pick a service, and the session goes to that team's app.</p>
-    <nav aria-label="Sections">
-      <a href="#docs">How it works</a>
-      <a href="#register">Register your app</a>
-      <a href="#simulator">Simulator</a>
-      <a href="#mine">My app</a>
-    </nav>
-  </div>
+
+<header class="bar">
+  <a class="mark" href="#top" aria-label="Shared USSD, home"><span class="star" aria-hidden="true">✱</span> shared ussd</a>
+  <nav aria-label="Sections">
+    <a href="#agent">Agent prompt</a>
+    <a href="#register">Register</a>
+    <a href="#docs">Docs</a>
+    <a href="#manage">Manage</a>
+  </nav>
 </header>
 
-<main class="wrap">
+<main id="top">
 
-<!-- ================= DOCS ================= -->
-<section id="docs" class="panel">
-  <h2>How it works</h2>
-  <pre class="diagram">Phone dials *920*260#  →  Nalo  →  this gateway  →  your app's endpoint
-                                       "0. AutoCare
-                                        1. Your app …"</pre>
-  <ol class="steps">
-    <li><strong>Register</strong> your endpoint on the <a href="#register">Register</a> tab. You get an <em>app ID</em> and a <em>secret</em>.</li>
-    <li><strong>Test</strong> it in the <a href="#simulator">Simulator</a> with your app ID. Your app starts in <em>sandbox</em>: only the simulator can reach it.</li>
-    <li><strong>Go live.</strong> When it works, ask the gateway owner to put it on the real menu. You get a menu number, and people can also dial straight to you: <span class="code" data-direct>*920*260*N#</span>.</li>
-  </ol>
-  <p>You don't touch the gateway's code. Your app only sees what people type after they choose it, so it behaves as if they had dialled your app directly.</p>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow reveal">Shared USSD for class projects</p>
+      <h1 class="reveal">One code.<br><em>Every project.</em></h1>
+      <p class="dial reveal" aria-label="Short code"><span data-code>*920*260#</span><span class="caret" aria-hidden="true"></span></p>
+      <p class="lede reveal">People dial it, pick your project, and the session goes to your app. You plug in your own endpoint and never touch our code.</p>
+      <div class="actions reveal">
+        <a class="btn btn-ink" href="#register">Connect your app</a>
+        <button type="button" class="btn btn-ghost" data-copy-prompt>Copy agent prompt</button>
+      </div>
+    </div>
 
-  <h3>Already have a USSD endpoint?</h3>
-  <p>Keep it. Pick the format it already speaks when you register:</p>
-  <table>
-    <thead><tr><th>Format</th><th>What your endpoint receives</th><th>What it replies</th></tr></thead>
-    <tbody>
-      <tr><td><code>gateway</code></td><td>JSON, described below. Best for new endpoints.</td><td><code>{"message": "...", "end": false}</code></td></tr>
-      <tr><td><code>africastalking</code></td><td>Form post: <code>sessionId</code>, <code>serviceCode</code>, <code>phoneNumber</code>, <code>text</code> (everything typed so far, e.g. <code>1*2</code>; empty on the first screen)</td><td>Plain text starting <code>CON </code> (continue) or <code>END </code> (finish)</td></tr>
-      <tr><td><code>nalo</code></td><td>JSON: <code>USERID</code>, <code>MSISDN</code>, <code>USERDATA</code> (latest input), <code>MSGTYPE</code> (true on the first screen)</td><td><code>{"MSG": "...", "MSGTYPE": true}</code> (true continues)</td></tr>
-    </tbody>
-  </table>
+    <div class="hero-phone reveal">
+      <div class="phone" role="group" aria-label="USSD simulator">
+        <div class="speaker" aria-hidden="true"></div>
+        <div id="screen" class="lcd" role="status" aria-live="polite">Press Dial to try it.</div>
+        <label class="sr" for="sim-input">Reply</label>
+        <input id="sim-input" class="reply" inputmode="numeric" autocomplete="off" placeholder="Reply" disabled>
+        <div class="keys">
+          <button type="button" id="dial" class="key key-go">Dial</button>
+          <button type="button" id="send" class="key" disabled>Send</button>
+          <button type="button" id="hang" class="key key-end">End</button>
+        </div>
+      </div>
+      <details class="sim-opts">
+        <summary>Testing your own app?</summary>
+        <label>App ID <input id="sim-app" autocomplete="off" placeholder="e.g. 3fa9c21b"></label>
+        <label>Phone number <input id="sim-phone" value="233200000000" inputmode="tel"></label>
+        <p class="hint">With an app ID, Dial goes straight to your sandbox app. Simulator traffic is marked <code>simulated: true</code>.</p>
+      </details>
+    </div>
+  </section>
 
-  <h3>The <code>gateway</code> format</h3>
-  <p>For every screen, we <code>POST</code> this JSON to your URL:</p>
-<pre><code>{
-  "session_id": "nalo:8f2c…",
-  "phone": "233201234567",
-  "network": "MTN",
-  "input": "2",
-  "path": ["1", "2"],
-  "simulated": false
-}</code></pre>
-  <ul>
-    <li><code>path</code> holds everything typed since entering your app, and is <code>[]</code> on your first screen. Route on it the way you route a URL.</li>
-    <li><code>input</code> is the last item of <code>path</code>, or <code>""</code>.</li>
-    <li><code>simulated: true</code> means the request came from the simulator, where anyone can type any phone number. Don't send real SMS or make real bookings for it.</li>
-  </ul>
-  <p>Reply with <code>{"message": "1. Brakes\n2. Battery", "end": false}</code>. On the last screen set <code>"end": true</code>.</p>
+  <section class="steps" aria-label="How it works">
+    <ol>
+      <li><span class="num">01</span><h2>Register</h2><p>Add your endpoint. You get an app ID and a secret.</p></li>
+      <li><span class="num">02</span><h2>Test</h2><p>Dial it in the simulator above while it's in sandbox.</p></li>
+      <li><span class="num">03</span><h2>Go live</h2><p>Get a number on the menu, and on <span data-direct>*920*260*N#</span>.</p></li>
+    </ol>
+  </section>
 
-<pre><code># Python (FastAPI)
-@app.post("/ussd")
-async def ussd(request: Request):
-    raw = await request.body()
-    h = request.headers
-    if not is_from_gateway(SECRET, h["X-USSD-Timestamp"], h["X-USSD-Signature"], raw):
-        raise HTTPException(401)
-    path = (await request.json())["path"]
-    if path == []:
-        return {"message": "Air Quality Watch\n1. Today's AQI\n2. Alerts", "end": False}
-    if path == ["1"]:
-        return {"message": "Accra AQI: 87 (moderate)", "end": True}
-    return {"message": "Invalid choice.", "end": True}</code></pre>
+  <section id="agent" class="block">
+    <div class="block-head">
+      <h2>Let your agent build it</h2>
+      <p>Paste this into Claude Code, Cursor or Copilot, inside your project. It has everything needed to build and test the endpoint.</p>
+    </div>
+    <div class="prompt">
+      <div class="prompt-bar">
+        <span>agent.md</span>
+        <button type="button" class="btn btn-coral btn-sm" data-copy-prompt>Copy prompt</button>
+      </div>
+      <pre id="prompt-text" tabindex="0">Loading…</pre>
+    </div>
+    <p class="hint">Agents that can browse can read it directly: <a href="/agent.md"><code>ussd.mesorablocks.online/agent.md</code></a></p>
+  </section>
 
-  <h3>Rules</h3>
-  <ul>
-    <li><strong>Reply within 4 seconds.</strong> If your app is slower, down, or replies with anything other than a 200 in your format, the user sees "<em>Your app</em> is not available right now" and the session ends.</li>
-    <li><strong>Keep messages under about 160 characters.</strong> Some networks cut off longer text.</li>
-    <li><strong>Sessions expire</strong> after about 3 minutes without input.</li>
-    <li>Your URL must be <strong>public https</strong>. Addresses like <code>localhost</code> are refused. To test a laptop server, expose it with a tunnel such as <code>cloudflared</code> or <code>ngrok</code>.</li>
-  </ul>
+  <section id="register" class="block split">
+    <div class="block-head">
+      <h2>Register your app</h2>
+      <p>It starts in sandbox, so only the simulator can reach it until it's put live.</p>
+    </div>
+    <div>
+      <form id="reg-form" class="form">
+        <label>Name on the menu <input name="name" required minlength="2" maxlength="24" placeholder="Air Quality Watch"></label>
+        <label>Team <input name="team" required minlength="2" maxlength="60" placeholder="Group 4"></label>
+        <label>Contact <input name="contact" required minlength="3" maxlength="100" placeholder="email or phone"></label>
+        <label>Endpoint URL <input name="url" type="url" required maxlength="300" placeholder="https://your-backend.com/ussd"></label>
+        <label>Format
+          <select name="format">
+            <option value="gateway">gateway (new endpoint)</option>
+            <option value="africastalking">africastalking (existing endpoint)</option>
+            <option value="nalo">nalo (existing endpoint)</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-ink">Register</button>
+        <p class="error" id="reg-error" role="alert"></p>
+      </form>
+      <div id="reg-done" class="card" hidden>
+        <p class="card-title">You're in sandbox.</p>
+        <p class="warn">Save the secret now. It's shown only once.</p>
+        <dl>
+          <div><dt>App ID</dt><dd><code id="reg-id"></code></dd></div>
+          <div><dt>Secret</dt><dd><code id="reg-secret" class="secret"></code><button type="button" class="btn btn-ghost btn-sm" id="reg-copy">Copy</button></dd></div>
+        </dl>
+        <p>Set it as <code>USSD_GATEWAY_SECRET</code> in your backend, then <a href="#top" id="reg-try">try it on the phone ↑</a></p>
+      </div>
+    </div>
+  </section>
 
-  <h3>Check that a request really came from us</h3>
-  <p>Every request, in every format, carries these headers:</p>
-  <ul>
-    <li><code>X-USSD-Timestamp</code>: Unix seconds.</li>
-    <li><code>X-USSD-Signature</code>: hex HMAC-SHA256 of <code>timestamp + "." + raw body</code>, made with your secret.</li>
-    <li><code>X-USSD-Simulated</code>: <code>1</code> for simulator traffic.</li>
-  </ul>
-  <p>Reject a request if the signature doesn't match or the timestamp is more than 5 minutes old. Check the raw body bytes, before parsing.</p>
-<pre><code># Python
-import hashlib, hmac, time
+  <section id="docs" class="block">
+    <div class="block-head">
+      <h2>Reference</h2>
+      <p>The short version is in the agent prompt. The details are here.</p>
+    </div>
 
-def is_from_gateway(secret: bytes, timestamp: str, signature: str, raw_body: bytes) -> bool:
+    <details class="doc" open>
+      <summary>Request and reply</summary>
+      <p>For each screen we <code>POST</code> JSON to your URL. <code>path</code> holds everything typed since your app was chosen, and is <code>[]</code> on your first screen.</p>
+<pre><code>{ "session_id": "nalo:8f2c…", "phone": "233201234567", "network": "MTN",
+  "input": "2", "path": ["1", "2"], "simulated": false }</code></pre>
+      <p>Reply with:</p>
+<pre><code>{ "message": "1. Brakes\n2. Battery", "end": false }</code></pre>
+    </details>
+
+    <details class="doc">
+      <summary>Already have a USSD endpoint?</summary>
+      <p>Keep it and pick its format when you register. Your endpoint only sees input typed after your app was chosen.</p>
+      <table>
+        <thead><tr><th>Format</th><th>You receive</th><th>You reply</th></tr></thead>
+        <tbody>
+          <tr><td><code>africastalking</code></td><td>form post · <code>text</code> such as <code>1*2</code></td><td><code>CON …</code> or <code>END …</code></td></tr>
+          <tr><td><code>nalo</code></td><td><code>USERDATA</code>, <code>MSGTYPE</code></td><td><code>{"MSG", "MSGTYPE"}</code></td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <details class="doc">
+      <summary>Verify it's really us</summary>
+      <p><code>X-USSD-Signature</code> = hex HMAC-SHA256 of <code>X-USSD-Timestamp + "." + raw body</code>, made with your secret. Reject the request if it doesn't match or is more than 5 minutes old.</p>
+<pre><code>def is_from_gateway(secret, timestamp, signature, raw_body):
     if abs(time.time() - int(timestamp)) > 300:
         return False
     expected = hmac.new(secret, timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature)</code></pre>
-<pre><code>// Node.js
-const crypto = require("crypto");
-function isFromGateway(secret, timestamp, signature, rawBody) {
-  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
-  const expected = crypto.createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
-  return expected.length === signature.length &&
-    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-}</code></pre>
-</section>
+    </details>
 
-<!-- ================= REGISTER ================= -->
-<section id="register" class="panel">
-  <h2>Register your app</h2>
-  <p>Your app starts in sandbox: you can test it in the simulator straight away, and it isn't on the real menu until the gateway owner puts it live.</p>
-  <form id="reg-form" class="form">
-    <label>App name on the menu <input name="name" required minlength="2" maxlength="24" placeholder="Air Quality Watch"></label>
-    <label>Team <input name="team" required minlength="2" maxlength="60" placeholder="Group 4"></label>
-    <label>Contact (email or phone) <input name="contact" required minlength="3" maxlength="100"></label>
-    <label>Endpoint URL <input name="url" type="url" required maxlength="300" placeholder="https://your-backend.example.com/ussd"></label>
-    <label>Format
-      <select name="format">
-        <option value="gateway">gateway (new endpoint)</option>
-        <option value="africastalking">africastalking (existing AT endpoint)</option>
-        <option value="nalo">nalo (existing Nalo endpoint)</option>
-      </select>
-    </label>
-    <button type="submit">Register</button>
-    <p class="error" id="reg-error" role="alert"></p>
-  </form>
-  <div id="reg-done" class="result" hidden>
-    <h3>Registered</h3>
-    <p><strong>Save these now. The secret is shown only once.</strong></p>
-    <dl>
-      <dt>App ID</dt><dd><code id="reg-id"></code></dd>
-      <dt>Secret</dt><dd><code id="reg-secret" class="secret"></code> <button type="button" id="reg-copy">Copy</button></dd>
-    </dl>
-    <p>Put the secret in your backend's environment to check signatures. You'll also need it to change your app on the <a href="#mine">My app</a> tab.</p>
-    <p><a href="#simulator" id="reg-try">Try it in the simulator →</a></p>
-  </div>
-</section>
+    <details class="doc">
+      <summary>Rules</summary>
+      <ul>
+        <li>Reply within <strong>4 seconds</strong>, or the user sees "not available".</li>
+        <li>Keep messages under <strong>160 characters</strong>.</li>
+        <li>Sessions expire after about <strong>3 minutes</strong> without input.</li>
+        <li>URLs must be <strong>public https</strong>. To test a laptop server, use a tunnel such as <code>cloudflared</code> or <code>ngrok</code>.</li>
+        <li><code>simulated: true</code> means the phone number could be fake, so trigger no real side effects.</li>
+      </ul>
+    </details>
+  </section>
 
-<!-- ================= SIMULATOR ================= -->
-<section id="simulator" class="panel">
-  <h2>Simulator</h2>
-  <p>Leave the app ID empty to try the real menu, or enter your app ID to test your sandbox app directly.</p>
-  <div class="sim">
-    <div class="phone">
-      <div id="screen" class="screen" role="status" aria-live="polite">Press Dial to start.</div>
-      <label class="sr" for="sim-input">Reply</label>
-      <input id="sim-input" inputmode="numeric" autocomplete="off" placeholder="Reply" disabled>
-      <div class="row">
-        <button type="button" id="dial" class="go">Dial</button>
-        <button type="button" id="send" class="go" disabled>Send</button>
-        <button type="button" id="hang" class="stop">End</button>
-      </div>
+  <section id="manage" class="block split">
+    <div class="block-head">
+      <h2>Manage your app</h2>
+      <p>Change your URL, format or name.</p>
     </div>
-    <div class="sim-opts form">
-      <label>App ID (optional) <input id="sim-app" autocomplete="off" placeholder="e.g. 3fa9c21b"></label>
-      <label>Phone number <input id="sim-phone" value="233200000000" inputmode="tel"></label>
-      <p class="note">Simulator requests reach your app with <code>simulated: true</code> and <code>X-USSD-Simulated: 1</code>.</p>
+    <div>
+      <form id="load-form" class="form form-row">
+        <label>App ID <input name="id" required autocomplete="off"></label>
+        <label>Secret <input name="secret" type="password" required autocomplete="off"></label>
+        <button type="submit" class="btn btn-ink">Open</button>
+        <p class="error" id="load-error" role="alert"></p>
+      </form>
+      <form id="edit-form" class="form" hidden>
+        <p class="status">Status: <strong id="edit-status"></strong></p>
+        <label>Name <input name="name" required minlength="2" maxlength="24"></label>
+        <label>Endpoint URL <input name="url" type="url" required maxlength="300"></label>
+        <label>Format
+          <select name="format">
+            <option value="gateway">gateway</option>
+            <option value="africastalking">africastalking</option>
+            <option value="nalo">nalo</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-ink">Save</button>
+        <p class="error" id="edit-error" role="alert"></p>
+      </form>
     </div>
-  </div>
-</section>
-
-<!-- ================= MY APP ================= -->
-<section id="mine" class="panel">
-  <h2>My app</h2>
-  <p>Check your app's status or change its URL, format or name.</p>
-  <form id="load-form" class="form inline">
-    <label>App ID <input name="id" required autocomplete="off"></label>
-    <label>Secret <input name="secret" type="password" required autocomplete="off"></label>
-    <button type="submit">Open</button>
-    <p class="error" id="load-error" role="alert"></p>
-  </form>
-  <form id="edit-form" class="form" hidden>
-    <p>Status: <strong id="edit-status"></strong></p>
-    <label>App name <input name="name" required minlength="2" maxlength="24"></label>
-    <label>Endpoint URL <input name="url" type="url" required maxlength="300"></label>
-    <label>Format
-      <select name="format">
-        <option value="gateway">gateway</option>
-        <option value="africastalking">africastalking</option>
-        <option value="nalo">nalo</option>
-      </select>
-    </label>
-    <button type="submit">Save</button>
-    <p class="error" id="edit-error" role="alert"></p>
-  </form>
-</section>
+  </section>
 
 </main>
 
+<footer class="foot">
+  <span>✱ shared ussd</span>
+  <a href="https://github.com/ASU-MICS-2028/shared-ussd-api">Source</a>
+  <a href="https://github.com/ASU-MICS-2028/shared-ussd-api/issues">Ask to go live</a>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="/static/portal.js"></script>
 </body>
 </html>

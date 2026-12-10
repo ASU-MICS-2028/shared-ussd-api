@@ -346,7 +346,12 @@ async def admin_page():
 
 @app.get("/simulator")
 async def simulator_redirect():
-    return RedirectResponse("/#simulator")
+    return RedirectResponse("/#top")
+
+
+@app.get("/agent.md")
+async def agent_prompt():
+    return FileResponse(HERE / "static" / "agent.md", media_type="text/markdown; charset=utf-8")
 
 
 @app.get("/api/info")

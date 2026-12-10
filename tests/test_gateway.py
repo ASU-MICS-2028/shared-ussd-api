@@ -163,3 +163,11 @@ def test_private_urls_refused(monkeypatch):
             asyncio.run(main.check_url(url))
     r = c.post("/api/apps", json={"name": "Evil", "team": "Team", "contact": "t@x", "url": "https://169.254.169.254/"})
     assert r.status_code == 422
+
+
+def test_pages_and_agent_prompt():
+    for path in ("/", "/admin", "/static/portal.js", "/static/style.css"):
+        assert c.get(path).status_code == 200, path
+    r = c.get("/agent.md")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown")
+    assert "X-USSD-Signature" in r.text

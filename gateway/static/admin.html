@@ -4,20 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>USSD gateway admin</title>
+<title>Admin · Shared USSD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header><div class="wrap"><h1>USSD gateway admin</h1><p class="lead"><a href="/" style="color:#fff">← Portal</a></p></div></header>
-<main class="wrap" style="padding:28px 20px 60px">
-  <form id="login" class="form inline">
+<header class="bar">
+  <a class="mark" href="/"><span class="star" aria-hidden="true">✱</span> shared ussd</a>
+  <nav aria-label="Sections"><a href="/">Portal</a></nav>
+</header>
+<main class="admin">
+  <h1>Apps<em>.</em></h1>
+  <form id="login" class="form form-row">
     <label>Admin token <input id="token" type="password" required autocomplete="off"></label>
     <span></span>
-    <button type="submit">Load apps</button>
+    <button type="submit" class="btn btn-ink">Load</button>
     <p class="error" id="err" role="alert"></p>
   </form>
   <table id="apps" hidden>
-    <thead><tr><th>Option</th><th>Name</th><th>Team / contact</th><th>Endpoint</th><th>Status</th><th>Actions</th></tr></thead>
+    <thead><tr><th>#</th><th>App</th><th>Team</th><th>Endpoint</th><th>Status</th><th></th></tr></thead>
     <tbody></tbody>
   </table>
 </main>
@@ -39,15 +46,16 @@ async function api(path, method = "GET", body) {
 function cell(tr, text, cls) {
   const td = tr.insertCell();
   td.textContent = text ?? "";
+  td.style.whiteSpace = "pre-line";
   if (cls) td.className = cls;
   return td;
 }
 
-function button(td, label, fn) {
+function button(td, label, style, fn) {
   const b = document.createElement("button");
   b.type = "button";
+  b.className = `btn btn-sm ${style}`;
   b.textContent = label;
-  b.style.margin = "0 6px 6px 0";
   b.onclick = async () => {
     $("err").textContent = "";
     try { await fn(); await load(); } catch (e) { $("err").textContent = e.message; }
@@ -64,19 +72,19 @@ async function load() {
   for (const a of apps) {
     const tr = tb.insertRow();
     cell(tr, a.option);
-    cell(tr, `${a.name} (${a.id})`);
-    cell(tr, `${a.team}\n${a.contact}`).style.whiteSpace = "pre-line";
-    cell(tr, `${a.url}\n${a.format}`).style.whiteSpace = "pre-line";
+    cell(tr, `${a.name}\n${a.id}`);
+    cell(tr, `${a.team}\n${a.contact}`);
+    cell(tr, `${a.url}\n${a.format}`);
     cell(tr, a.status, `status-${a.status}`);
     const act = tr.insertCell();
     if (a.status !== "live") {
-      button(act, "Put live", () => {
+      button(act, "Put live", "btn-ink", () => {
         const option = prompt(`Menu number for ${a.name}?`, String(next));
         return option === null ? null : api(`/api/admin/apps/${a.id}/live`, "POST", { option });
       });
     }
-    if (a.status !== "sandbox") button(act, "Back to sandbox", () => api(`/api/admin/apps/${a.id}/sandbox`, "POST"));
-    if (a.status !== "disabled") button(act, "Disable", () => api(`/api/admin/apps/${a.id}/disabled`, "POST"));
+    if (a.status !== "sandbox") button(act, "Sandbox", "btn-ghost", () => api(`/api/admin/apps/${a.id}/sandbox`, "POST"));
+    if (a.status !== "disabled") button(act, "Disable", "btn-ghost", () => api(`/api/admin/apps/${a.id}/disabled`, "POST"));
   }
   $("apps").hidden = false;
 }
