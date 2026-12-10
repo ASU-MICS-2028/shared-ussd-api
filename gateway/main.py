@@ -266,16 +266,26 @@ def owned(app_id: str, secret: str) -> sqlite3.Row:
     return a
 
 
-# ponytail: no rate limit on registration; sandbox apps can't reach the real menu, add one if spammed
+def next_option() -> str:
+    used = {r[0] for r in db.execute("select option from apps where option is not null")}
+    n = 0
+    while str(n) in used:
+        n += 1
+    return str(n)
+
+
+# ponytail: no rate limit and no review: registering goes straight onto the menu; admin can disable.
+# Menu text grows with each app; paginate the root menu if it nears ~160 chars.
 @app.post("/api/apps", status_code=201)
 async def register(body: AppIn):
     await validate(body.url, body.format)
     app_id, secret = secrets.token_hex(4), secrets.token_hex(32)
+    # no await between picking the option and inserting it, so one process can't hand it out twice
     db.execute(
-        "insert into apps(id, name, team, contact, url, format, secret, created_at)"
-        " values (?,?,?,?,?,?,?,?)",
+        "insert into apps(id, name, team, contact, url, format, secret, option, status, created_at)"
+        " values (?,?,?,?,?,?,?,?,'live',?)",
         (app_id, body.name.strip(), body.team.strip(), body.contact.strip(), body.url.strip(),
-         body.format, secret, datetime.now(UTC).isoformat(timespec="seconds")),
+         body.format, secret, next_option(), datetime.now(UTC).isoformat(timespec="seconds")),
     )
     return {**public(get_app(app_id)), "secret": secret}
 

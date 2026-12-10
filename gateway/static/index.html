@@ -52,16 +52,16 @@
         <summary>Testing your own app?</summary>
         <label>App ID <input id="sim-app" autocomplete="off" placeholder="e.g. 3fa9c21b"></label>
         <label>Phone number <input id="sim-phone" value="233200000000" inputmode="tel"></label>
-        <p class="hint">With an app ID, Dial goes straight to your sandbox app. Simulator traffic is marked <code>simulated: true</code>.</p>
+        <p class="hint">With an app ID, Dial goes straight to your app. Simulator traffic is marked <code>simulated: true</code>.</p>
       </details>
     </div>
   </section>
 
   <section class="steps" aria-label="How it works">
     <ol>
-      <li><span class="num">01</span><h2>Register</h2><p>Add your endpoint. You get an app ID and a secret.</p></li>
-      <li><span class="num">02</span><h2>Test</h2><p>Dial it in the simulator above while it's in sandbox.</p></li>
-      <li><span class="num">03</span><h2>Go live</h2><p>Get a number on the menu, and on <span data-direct>*920*260*N#</span>.</p></li>
+      <li><span class="num">01</span><h2>Build</h2><p>Add a USSD endpoint, or let your agent write it.</p></li>
+      <li><span class="num">02</span><h2>Register</h2><p>You're on the menu straight away, at <span data-direct>*920*260*N#</span>.</p></li>
+      <li><span class="num">03</span><h2>Test</h2><p>Dial it on the phone above, or on a real one.</p></li>
     </ol>
   </section>
 
@@ -83,7 +83,7 @@
   <section id="register" class="block split">
     <div class="block-head">
       <h2>Register your app</h2>
-      <p>It starts in sandbox, so only the simulator can reach it until it's put live.</p>
+      <p>Your app goes on the <span data-code>*920*260#</span> menu as soon as you register.</p>
     </div>
     <div>
       <form id="reg-form" class="form">
@@ -102,10 +102,11 @@
         <p class="error" id="reg-error" role="alert"></p>
       </form>
       <div id="reg-done" class="card" hidden>
-        <p class="card-title">You're in sandbox.</p>
+        <p class="card-title">You're live at <span id="reg-code"></span></p>
         <p class="warn">Save the secret now. It's shown only once.</p>
         <dl>
           <div><dt>App ID</dt><dd><code id="reg-id"></code></dd></div>
+          <div><dt>Menu number</dt><dd><code id="reg-option"></code></dd></div>
           <div><dt>Secret</dt><dd><code id="reg-secret" class="secret"></code><button type="button" class="btn btn-ghost btn-sm" id="reg-copy">Copy</button></dd></div>
         </dl>
         <p>Set it as <code>USSD_GATEWAY_SECRET</code> in your backend, then <a href="#top" id="reg-try">try it on the phone ↑</a></p>
@@ -196,7 +197,7 @@
 <footer class="foot">
   <span>✱ shared ussd</span>
   <a href="https://github.com/ASU-MICS-2028/shared-ussd-api">Source</a>
-  <a href="https://github.com/ASU-MICS-2028/shared-ussd-api/issues">Ask to go live</a>
+  <a href="https://github.com/ASU-MICS-2028/shared-ussd-api/issues">Report a problem</a>
 </footer>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

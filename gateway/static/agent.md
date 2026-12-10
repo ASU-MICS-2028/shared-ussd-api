@@ -74,9 +74,8 @@ Add tests for:
 ## After the code is done, tell the human to
 
 1. Deploy the backend so the endpoint is on public HTTPS.
-2. Register it at https://ussd.mesorablocks.online/#register with format `gateway`, then save the app ID and the secret. The secret is shown only once.
+2. Register it at https://ussd.mesorablocks.online/#register with format `gateway`, then save the app ID and the secret. The secret is shown only once. The app goes on the `*920*260#` menu straight away and gets a direct code like `*920*260*3#`.
 3. Set `USSD_GATEWAY_SECRET` to that secret in the deployed environment.
-4. Test it in the simulator at https://ussd.mesorablocks.online, entering the app ID.
-5. Ask for the app to be put live, so it gets a number on the `*920*260#` menu, by opening an issue at https://github.com/ASU-MICS-2028/shared-ussd-api/issues.
+4. Test it in the simulator at https://ussd.mesorablocks.online, entering the app ID, then dial the direct code on a real phone.
 
 Full reference: https://ussd.mesorablocks.online/#docs

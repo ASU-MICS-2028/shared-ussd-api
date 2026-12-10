@@ -61,6 +61,7 @@ def reset():
     AT = register("AgroConnect", "at", "africastalking", option="3")
     NL = register("Legacy", "nalo", "nalo", option="4")
     SANDBOX = register("Sandboxed", "autocare")
+    c.post(f"/api/admin/apps/{SANDBOX['id']}/sandbox", headers=ADMIN)
 
 
 def nalo(text, new=False, sid="S1"):
@@ -68,6 +69,13 @@ def nalo(text, new=False, sid="S1"):
                                        "MSGTYPE": new, "SESSIONID": sid})
     assert r.status_code == 200, r.text
     return r.json()
+
+
+def test_registering_goes_live_on_next_free_option():
+    a = register("Fresh", "autocare")
+    assert a["status"] == "live" and a["option"] == "2"  # 0, 1, 3, 4 are taken
+    assert "2. Fresh" in nalo("*920*260#", new=True)["MSG"]
+    assert register("Fresher", "autocare")["option"] == "5"
 
 
 def test_root_menu_lists_live_apps_only():

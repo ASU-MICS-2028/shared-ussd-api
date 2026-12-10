@@ -82,6 +82,8 @@ $("reg-form").onsubmit = async (e) => {
   try {
     const a = await api("/api/apps", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
     $("reg-id").textContent = a.id;
+    $("reg-option").textContent = a.option;
+    $("reg-code").textContent = (document.querySelector("[data-code]").textContent || "*920*260#").replace("#", `*${a.option}#`);
     $("reg-secret").textContent = a.secret;
     $("reg-done").hidden = false;
     e.target.hidden = true;
