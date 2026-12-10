@@ -98,6 +98,12 @@ def test_direct_dial_into_app():
     assert nalo("*920*260*0*4#", new=True)["MSG"] == "AC path=['4']"
 
 
+def test_real_nalo_first_request_has_no_hash():
+    # captured from a live dial on 2026-12-10: USERDATA='*920*260', MSGTYPE=True
+    assert "0. AutoCare" in nalo("*920*260", new=True)["MSG"]
+    assert nalo("*920*260*0", new=True, sid="S2")["MSG"] == "AC path=[]"
+
+
 def test_invalid_choice_and_failing_app():
     nalo("*920*260#", new=True)
     assert nalo("7")["MSG"].startswith("Invalid choice.")

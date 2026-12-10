@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 log = logging.getLogger("ussd")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # don't log every app request URL
 
 HERE = Path(__file__).parent
 DB_PATH = os.environ.get("DB_PATH", "/data/gateway.db")
@@ -94,8 +95,8 @@ def root_menu(prefix: str = "") -> str:
 
 
 def dial_extension(text: str) -> list[str]:
-    """'*920*260*0*2#' with SERVICE_CODE '*920*260#' -> ['0', '2']."""
-    if not SERVICE_CODE or not (text.startswith("*") and text.endswith("#")):
+    """'*920*260*0*2#' with SERVICE_CODE '*920*260#' -> ['0', '2']. Nalo drops the '#'."""
+    if not SERVICE_CODE or not text.startswith("*"):
         return []
     base = SERVICE_CODE.strip("*#").split("*")
     parts = text.strip("*#").split("*")
