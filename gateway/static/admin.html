@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>USSD gateway admin</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="wrap"><h1>USSD gateway admin</h1><p class="lead"><a href="/" style="color:#fff">← Portal</a></p></div></header>
+<main class="wrap" style="padding:28px 20px 60px">
+  <form id="login" class="form inline">
+    <label>Admin token <input id="token" type="password" required autocomplete="off"></label>
+    <span></span>
+    <button type="submit">Load apps</button>
+    <p class="error" id="err" role="alert"></p>
+  </form>
+  <table id="apps" hidden>
+    <thead><tr><th>Option</th><th>Name</th><th>Team / contact</th><th>Endpoint</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem("adminToken") || "";
+
+async function api(path, method = "GET", body) {
+  const res = await fetch(path, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+
+function cell(tr, text, cls) {
+  const td = tr.insertCell();
+  td.textContent = text ?? "";
+  if (cls) td.className = cls;
+  return td;
+}
+
+function button(td, label, fn) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = label;
+  b.style.margin = "0 6px 6px 0";
+  b.onclick = async () => {
+    $("err").textContent = "";
+    try { await fn(); await load(); } catch (e) { $("err").textContent = e.message; }
+  };
+  td.append(b);
+}
+
+async function load() {
+  const apps = await api("/api/admin/apps");
+  const used = new Set(apps.filter((a) => a.option !== null).map((a) => Number(a.option)));
+  let next = 0; while (used.has(next)) next++;
+  const tb = $("apps").tBodies[0];
+  tb.replaceChildren();
+  for (const a of apps) {
+    const tr = tb.insertRow();
+    cell(tr, a.option);
+    cell(tr, `${a.name} (${a.id})`);
+    cell(tr, `${a.team}\n${a.contact}`).style.whiteSpace = "pre-line";
+    cell(tr, `${a.url}\n${a.format}`).style.whiteSpace = "pre-line";
+    cell(tr, a.status, `status-${a.status}`);
+    const act = tr.insertCell();
+    if (a.status !== "live") {
+      button(act, "Put live", () => {
+        const option = prompt(`Menu number for ${a.name}?`, String(next));
+        return option === null ? null : api(`/api/admin/apps/${a.id}/live`, "POST", { option });
+      });
+    }
+    if (a.status !== "sandbox") button(act, "Back to sandbox", () => api(`/api/admin/apps/${a.id}/sandbox`, "POST"));
+    if (a.status !== "disabled") button(act, "Disable", () => api(`/api/admin/apps/${a.id}/disabled`, "POST"));
+  }
+  $("apps").hidden = false;
+}
+
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  token = $("token").value;
+  try {
+    await load();
+    sessionStorage.setItem("adminToken", token);
+  } catch (err) {
+    $("err").textContent = err.message;
+  }
+};
+if (token) load().catch(() => sessionStorage.removeItem("adminToken"));
+</script>
+</body>
+</html>

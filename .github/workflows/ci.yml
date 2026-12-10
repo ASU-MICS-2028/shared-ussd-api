@@ -10,19 +10,4 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest
       - run: pytest -q
-      - name: apps.yaml is valid
-        run: |
-          python - <<'EOF'
-          import re, yaml
-          apps = yaml.safe_load(open("apps.yaml"))["apps"]
-          opts = [str(a["option"]) for a in apps]
-          ids = [a["id"] for a in apps]
-          assert len(set(opts)) == len(opts), "duplicate option"
-          assert len(set(ids)) == len(ids), "duplicate id"
-          for a in apps:
-              assert re.fullmatch(r"[a-z0-9-]+", a["id"]), f"bad id {a['id']}"
-              assert a["url"].startswith("https://"), f"{a['id']}: url must be https"
-              assert a.get("format", "gateway") in ("gateway", "africastalking", "nalo"), a["id"]
-              assert len(a["name"]) <= 24, f"{a['id']}: name too long for a USSD menu"
-          print(f"{len(apps)} apps ok")
-          EOF
+      - run: node --check gateway/static/portal.js

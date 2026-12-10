@@ -1,8 +1,0 @@
-# One entry per team app. Open a PR to add yours (see README).
-# option: the number dialers press on the root menu. Never reuse a removed app's number.
-# The secret lives in the gateway's env as SECRET_<ID> (id upper-cased, - becomes _).
-apps:
-  - option: 0
-    id: autocare
-    name: AutoCare
-    url: https://autocare.mesorablocks.online/api/v1/ussd
